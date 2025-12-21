@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+.ck-editor__editable {
+  @apply min-h-[300px];
+}
