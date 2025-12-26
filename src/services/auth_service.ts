@@ -8,7 +8,6 @@ export type LoginData = {
 
 export type LoginResponse = {
     email: string,
-    token: string
 }
 
 const login = async (data: LoginData): Promise<APIResponse<LoginResponse>> => {
@@ -39,9 +38,52 @@ const logout = async (): Promise<APIResponse> => {
     }
 };
 
+const refreshToken = async (): Promise<APIResponse> => {
+    try {
+        console.log("Refreshing token...");
+        const res = await axios<APIResponse>({
+            url: "/admin/refresh/token",
+            method: "POST",
+        });
+
+        return res.data;
+    } catch (error: any) {
+        throw error;
+    }
+};
+
+const userProfile = async (): Promise<APIResponse<LoginResponse>> => {
+    try {
+        const res = await axios<APIResponse<LoginResponse>>({
+            url: "/admin/profile",
+            method: "GET",
+        });
+
+        return res.data;
+    } catch (error: any) {
+        throw error;
+    }
+}
+
+const adminSession = async (): Promise<APIResponse> => {
+    try {
+        const res = await axios<APIResponse>({
+            url: "/admin/session",
+            method: "GET",
+        });
+
+        return res.data;
+    } catch (error: any) {
+        throw error;
+    }
+}
+
 const authService = {
     login,
-    logout
+    logout,
+    refreshToken,
+    userProfile,
+    adminSession
 }
 
 export default authService

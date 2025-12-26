@@ -52,11 +52,12 @@ const Login: React.FC = () => {
       const response = await authService.login(data);
 
       if (response.status === "failure" || !response.data) {
+        snack.error(response.message || "Login failed");
         return;
       }
 
       snack.success("Login Successfully!");
-      login({ email: response.data.email, token: response.data.token });
+      await login();
 
       navigate("/dashboard");
     } catch (error: any) {

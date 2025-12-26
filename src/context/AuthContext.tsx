@@ -5,16 +5,17 @@ import {
   useEffect,
   type ReactNode,
 } from "react";
+import authService from "../services/auth_service";
 
 type User = {
   email: string;
-  token: string;
 };
 
 type AuthContextType = {
   user: User | null;
   isAuthenticated: boolean;
-  login: (userData: User) => void;
+  loading: boolean;
+  login: () => Promise<void>;
   logout: () => void;
 };
 
@@ -24,40 +25,57 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  useEffect(() => {
-    const storedUser = sessionStorage.getItem("user");
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
-  }, []);
+  const initSession = async () => {
+    try {
+      const res = await authService.adminSession();
 
-  useEffect(() => {
-    const handleLogout = () => {
+      if (res.status === "failure" || !res.data.authenticated) {
+        setUser(null);
+        return;
+      }
+
+      setUser({ email: res.data.user.email });
+    } catch {
       setUser(null);
-    };
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    window.addEventListener("auth:logout", handleLogout);
+  const fetchUserProfile = async () => {
+    try {
+      const response = await authService.userProfile();
+      if (response.status === "failure" || !response.data) {
+        setUser(null);
+        return;
+      }
 
-    return () => {
-      window.removeEventListener("auth:logout", handleLogout);
-    };
-  }, []);
+      setUser({ email: response.data.email });
+    } catch (error) {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const login = (userData: User) => {
-    setUser(userData);
-    sessionStorage.setItem("user", JSON.stringify(userData));
+  const login = async () => {
+    await fetchUserProfile();
   };
 
   const logout = () => {
     setUser(null);
-    sessionStorage.removeItem("user");
   };
 
   const isAuthenticated = !!user;
 
+  useEffect(() => {
+    initSession();
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, isAuthenticated, login, logout, loading }}
+    >
       {!loading && children}
     </AuthContext.Provider>
   );

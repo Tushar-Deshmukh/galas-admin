@@ -1,36 +1,32 @@
 import axios from "axios";
+import authService from "./services/auth_service";
 
 const axiosInstace = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+    baseURL: import.meta.env.VITE_API_URL,
+    withCredentials: true,
+    timeout: 10000,
 });
-
-// Add interceptors (optional)
-axiosInstace.interceptors.request.use(
-    (config) => {
-        const user = sessionStorage.getItem('user');
-        const token = user
-            ? JSON.parse(user)?.token
-            : null;
-
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-    },
-    (error) => Promise.reject(error)
-);
 
 axiosInstace.interceptors.response.use(
     (response) => response,
-    (error) => {
-        if (error.response?.status === 401) {
-            sessionStorage.removeItem("user");
-            
-            // Dispatch a global auth event
-            window.dispatchEvent(new Event("auth:logout"));
+    async (error) => {
+        const originalRequest = error.config;
+
+        if (error.response?.status === 401 && !originalRequest._retry) {
+            originalRequest._retry = true;
+
+            try {
+                await authService.refreshToken();
+                return axiosInstace(originalRequest);
+            } catch {
+                window.location.href = "/";
+                return Promise.reject(error);
+            }
         }
+
         return Promise.reject(error);
     }
 );
+
 
 export default axiosInstace;

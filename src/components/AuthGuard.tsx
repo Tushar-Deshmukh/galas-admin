@@ -6,10 +6,18 @@ type AuthGuardProps = {
 };
 
 export default function AuthGuard({ children }: AuthGuardProps) {
-  const { isAuthenticated } = useAuth();
   const location = useLocation();
+  const { isAuthenticated, loading } = useAuth();
 
-  if (!isAuthenticated) {
+  if (loading) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        Checking session...
+      </div>
+    );
+  }
+
+  if (!isAuthenticated && !loading) {
     return <Navigate to="/" replace state={{ from: location }} />;
   }
 
